@@ -11,3 +11,4 @@ data/311/
 data/cb3/minutes/*.pdf
 data/cb3/minutes/*.txt
 data/cb3/resolutions.sql
+data/lookups.sql

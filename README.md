@@ -67,6 +67,15 @@ SEND_WEBHOOK_URL=...    # optional: forward submissions
 
 Then `npm run dev` and open http://localhost:8787.
 
+### Liquor licenses and tax blocks
+
+Routing finds businesses by name in NYS liquor licenses and tags each address with its community district and police precinct from PLUTO. Both come from local copies in D1, because querying them live took 3–8 s. Refresh every week or two:
+
+```sh
+uv run scripts/fetch_lookups.py
+npx wrangler d1 execute DB --remote --file data/lookups.sql
+```
+
 ### Board minutes
 
 `data/resolutions.json` is committed. To rebuild it and load it into D1 (needs `pdftotext` from poppler):

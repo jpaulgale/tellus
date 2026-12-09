@@ -121,8 +121,6 @@ const NONE = "none of these";
 const NOT_STATED = "not stated";
 const INCLUDE_AT = 0.5;
 const GEOSEARCH = "https://geosearch.planninglabs.nyc/v2";
-const PLUTO = "https://data.cityofnewyork.us/resource/64uk-42ks.json"; // tax lots, with community district
-const SLA_LICENSES = "https://data.ny.gov/resource/9s3h-dpkz.json"; // NYS Liquor Authority active licenses
 
 // Open-data lookups only add candidates, so a slow one is dropped rather than stalling the form.
 const LOOKUP = { get signal() { return AbortSignal.timeout(2500); } };
@@ -153,20 +151,19 @@ async function geosearch(b: BoardConfig, q: string, size = 3): Promise<Candidate
 }
 
 /** "13 Step" → THE 13TH STEP, 149 2ND AVENUE. Matches each word loosely ("13" also matches "13TH"). */
-async function liquorLicenses(name: string): Promise<License[]> {
+// New York County's active liquor licenses, copied into D1 by scripts/fetch_lookups.py (data.ny.gov was 3+ s a query).
+async function liquorLicenses(db: D1Database, name: string): Promise<License[]> {
   const words = name.toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 1 && w !== "THE");
   if (!words.length || words.length > 5) return [];
-  const like = `%${words.join("%")}%`.replace(/'/g, "''");
-  const where = `premisescounty='New York' AND (upper(dba) like '${like}' OR upper(legalname) like '${like}')`;
   try {
-    const r = await fetch(`${SLA_LICENSES}?$limit=4&$where=${encodeURIComponent(where)}`, LOOKUP);
-    const rows = (await r.json()) as any[];
-    return Array.isArray(rows)
-      ? rows.map((x) => ({
-          dba: x.dba || x.legalname, legalName: x.legalname, type: x.description, address: x.actualaddressofpremises,
-          zip: x.zipcode, expires: (x.expirationdate || "").slice(0, 10), id: x.licensepermitid,
-        }))
-      : [];
+    const { results } = await db
+      .prepare("SELECT id, dba, legal_name, type, address, zip, expires FROM licenses WHERE dba LIKE ?1 OR legal_name LIKE ?1 LIMIT 4")
+      .bind(`%${words.join("%")}%`)
+      .all<{ id: string; dba: string | null; legal_name: string | null; type: string; address: string; zip: string; expires: string }>();
+    return results.map((x) => ({
+      dba: x.dba || x.legal_name || "", legalName: x.legal_name ?? "", type: x.type, address: x.address,
+      zip: x.zip, expires: x.expires ?? "", id: x.id,
+    }));
   } catch {
     return [];
   }
@@ -214,10 +211,10 @@ function cornerQuery(text: string): [string, string] | null {
 }
 
 /** Every place the message could mean. The regex finders' lookups start at once; Clairic's extra ones join when it answers. */
-async function findLocations(b: BoardConfig, message: string, clairic: Promise<Extracted>): Promise<Candidate[]> {
+async function findLocations(db: D1Database, b: BoardConfig, message: string, clairic: Promise<Extracted>): Promise<Candidate[]> {
   const lookup = (q: string) => [geosearch(b, q), geosearch(b, `${q}, Manhattan`, 2)];
   const business = async (n: string): Promise<Candidate[]> => {
-    const lic = await liquorLicenses(n);
+    const lic = await liquorLicenses(db, n);
     return Promise.all(
       lic.map(async (l) => {
         const [g] = await geosearch(b, `${l.address}, ${l.zip}`, 1);
@@ -246,7 +243,7 @@ async function findLocations(b: BoardConfig, message: string, clairic: Promise<E
   const all = (await Promise.all([...late, ...early])).flat();
   const seen = new Set<string>();
   const unique = all.filter((c) => !seen.has(c.key) && seen.add(c.key));
-  const inside = (await withDistrict(b, unique)).slice(0, 12);
+  const inside = (await withDistrict(db, b, unique)).slice(0, 12);
   // A corner is not a tax lot: the nearest building's lot was only borrowed for the district check.
   for (const c of inside) if (c.geo?.corner) { delete c.geo.bbl; delete c.geo.bin; delete c.geo.housenumber; delete c.geo.street; }
   return inside;
@@ -277,24 +274,28 @@ function boardFor(cd: string, home: BoardConfig): Board {
  * address outside the district still shows, marked as belonging to another board. PLUTO has no
  * rows for condo unit lots, so the district is looked up per tax block (a block never spans two).
  */
-async function withDistrict<T extends { geo?: Geo }>(home: BoardConfig, cands: T[]): Promise<T[]> {
+async function withDistrict<T extends { geo?: Geo }>(db: D1Database, home: BoardConfig, cands: T[]): Promise<T[]> {
   const blockOf = (c: T) => (c.geo?.bbl ? `${BORO_CODE[c.geo.bbl[0]]}:${Number(c.geo.bbl.slice(1, 6))}` : null);
-  const blocks = [...new Set(cands.map(blockOf).filter((b): b is string => !!b))];
+  const blocks = [...new Set(cands.map(blockOf).filter((b): b is string => !!b))].slice(0, 40); // D1 binds up to 100 values
   if (!blocks.length) return cands;
-  const where = blocks.map((b) => { const [boro, block] = b.split(":"); return `(borough='${boro}' AND block='${block}')`; }).join(" OR ");
   try {
-    const r = await fetch(`${PLUTO}?$select=borough,block,cd,policeprct&$group=borough,block,cd,policeprct&$where=${encodeURIComponent(where)}`, LOOKUP);
+    // Every tax block's district and precinct, copied from PLUTO into D1 by scripts/fetch_lookups.py.
+    const where = blocks.map((_, i) => `(borough = ?${2 * i + 1} AND block = ?${2 * i + 2})`).join(" OR ");
+    const { results } = await db
+      .prepare(`SELECT borough, block, cd, precinct FROM blocks WHERE ${where}`)
+      .bind(...blocks.flatMap((b) => { const [boro, block] = b.split(":"); return [boro, Number(block)]; }))
+      .all<{ borough: string; block: number; cd: string | null; precinct: string | null }>();
     const cd = new Map<string, string>(), pct = new Map<string, string>();
-    for (const row of (await r.json()) as any[]) {
+    for (const row of results) {
       if (row.cd) cd.set(`${row.borough}:${row.block}`, row.cd);
-      if (row.policeprct) pct.set(`${row.borough}:${row.block}`, String(Number(row.policeprct)));
+      if (row.precinct) pct.set(`${row.borough}:${row.block}`, row.precinct);
     }
     for (const c of cands) {
       const code = cd.get(blockOf(c) ?? ""), p = pct.get(blockOf(c) ?? "");
       if (code && c.geo) c.geo.board = boardFor(code, home);
       if (p && c.geo) c.geo.precinct = p;
     }
-  } catch { /* PLUTO down: locations stay untagged rather than disappear */ }
+  } catch { /* lookup failed: locations stay untagged rather than disappear */ }
   const rank = (c: T) => (c.geo?.board ? (c.geo.board.outside ? 1 : 0) : 2);
   return [...cands].sort((x, y) => rank(x) - rank(y));
 }
@@ -618,7 +619,7 @@ async function route(request: Request, env: Env, track: Track, b: BoardConfig): 
   const today = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", dateStyle: "full" });
   const reading = extract(env.AI, message, new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
   const searching = searchMinutes(env.DB, b, message, 8, before);
-  const locations = await findLocations(b, message, reading.then((c) => c.found));
+  const locations = await findLocations(env.DB, b, message, reading.then((c) => c.found));
   const [clairic, searched] = await Promise.all([reading, searching]);
   const lookupMs = Date.now() - t0;
   const placeList = await placesFor(env.DB, b, locations.map((l) => l.geo), before);
@@ -685,7 +686,7 @@ async function record(request: Request, env: Env, track: Track, b: BoardConfig):
   return json(out);
 }
 
-async function autocomplete(url: URL, b: BoardConfig): Promise<Response> {
+async function autocomplete(url: URL, b: BoardConfig, db: D1Database): Promise<Response> {
   // GeoSearch sends no CORS headers, so the browser goes through us.
   const text = url.searchParams.get("text") ?? "";
   // GeoSearch can't geocode a corner, so "X and Y" goes to the street centerline first.
@@ -700,7 +701,7 @@ async function autocomplete(url: URL, b: BoardConfig): Promise<Response> {
     const k = `${c.geo!.lat},${c.geo!.lng}`;
     return !seen.has(k) && seen.add(k);
   });
-  const inside = (await withDistrict(b, out)).slice(0, 6);
+  const inside = (await withDistrict(db, b, out)).slice(0, 6);
   for (const c of inside) if (c.geo?.corner) { delete c.geo.bbl; delete c.geo.bin; delete c.geo.housenumber; delete c.geo.street; }
   return json(inside);
 }
@@ -709,11 +710,11 @@ async function autocomplete(url: URL, b: BoardConfig): Promise<Response> {
  * A dot on the map → the nearest address inside the district. The dot keeps its exact spot
  * (a corner, mid-block); the address is the closest one GeoSearch knows.
  */
-async function reverse(url: URL, b: BoardConfig): Promise<Response> {
+async function reverse(url: URL, b: BoardConfig, db: D1Database): Promise<Response> {
   const lat = Number(url.searchParams.get("lat")), lng = Number(url.searchParams.get("lng"));
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return json({ error: "lat and lng are required" }, 400);
   const r = await fetch(`${GEOSEARCH}/reverse?point.lat=${lat}&point.lon=${lng}&size=8`);
-  const [near] = await withDistrict(b, ((await r.json()) as any).features.map(featureToCandidate).slice(0, 1) as Candidate[]);
+  const [near] = await withDistrict(db, b, ((await r.json()) as any).features.map(featureToCandidate).slice(0, 1) as Candidate[]);
   if (!near) return json({ error: "No address near that spot." }, 404);
   return json({ ...near, geo: { ...near.geo, lat, lng } });
 }
@@ -860,8 +861,8 @@ export default {
     try {
       if (url.pathname === "/api/hit" && request.method === "POST") return await hit(request, track);
       if (url.pathname === "/api/route" && request.method === "POST") return await route(request, env, track, board);
-      if (url.pathname === "/api/geosearch") return await autocomplete(url, board);
-      if (url.pathname === "/api/reverse") return await reverse(url, board);
+      if (url.pathname === "/api/geosearch") return await autocomplete(url, board, env.DB);
+      if (url.pathname === "/api/reverse") return await reverse(url, board, env.DB);
       if (url.pathname === "/api/record" && request.method === "POST") return await record(request, env, track, board);
       if (url.pathname === "/api/history") {
         const lat = Number(url.searchParams.get("lat")), lng = Number(url.searchParams.get("lng"));
