@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Tell Us — say it in your own words, we'll find the form and fill it</title>
+<title>Say it in your own words. Tell Us finds the form and fills it.</title>
 <meta name="description" content="Residents write in plain words. Tell Us fills out the right form from the message — a community board's own intake or a city form like a 311 service request — asks for anything required it can't fill, and sends it to the people who can act on it." />
 <!-- Link previews (LinkedIn, Slack, iMessage, X): og.mp4 is scripts/og/motion/c-sort rendered with HyperFrames, og.png its end card at 10.6 s; bump ?v= when they change -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Tell Us" />
 <meta property="og:url" content="https://tellus.paulgale.dev/how" />
-<meta property="og:title" content="Tell Us: say it in your own words, we'll find the form and fill it" />
+<meta property="og:title" content="Say it in your own words. Tell Us finds the form and fills it." />
 <meta property="og:description" content="Type or speak. Tell Us finds the right community board form or 311 request and fills it in for you to review and send." />
 <meta property="og:image" content="https://tellus.paulgale.dev/og.png?v=e" />
 <meta property="og:image:width" content="1200" />
@@ -30,6 +30,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@400;500&display=swap" />
 <style>
+a.source { display: inline-flex; align-items: center; gap: 0.35em; }
+a.source .gh { width: 1em; height: 1em; }
 :root {
   --blue: #103FEF; --blue-dark: #050560; --blue-soft: #E4EBFF; --blue-mid: #B5DBFF;
   --green: #076614; --green-soft: #DDF5DF;
@@ -45,7 +47,7 @@
 body { font-family: var(--body); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; line-height: 1.5; overflow-wrap: break-word; }
 .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
 svg { flex: none; }
-a { color: inherit; }
+a { color: inherit; text-decoration: none; }
 
 header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
   box-shadow: 0 10px 24px -14px rgba(5,5,96,0); transition: box-shadow .25s var(--ease); }
@@ -125,23 +127,14 @@ select:focus, .fld input:focus { outline: none; border-color: var(--blue); box-s
 /* ---------- sections ---------- */
 section { padding: 72px 0; }
 section.tint { background: var(--card); }
+.asks { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 28px; max-width: 900px; }
+.asks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 17px; }
+.asks li svg { width: 20px; height: 20px; color: #9a9aa6; margin-top: 3px; }
 .sec-h { max-width: 42em; margin-bottom: 28px; }
 .sec-h h2 { font-family: var(--display); font-weight: 600; font-size: clamp(30px, 4.2vw, 44px); line-height: 1.06; letter-spacing: -.02em; }
 .sec-h p { color: var(--muted); font-size: 18px; margin-top: 12px; }
 
 /* today vs with Tell Us */
-.compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
-.panel { border-radius: 24px; padding: 24px; }
-.panel h3 { font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 14px; }
-.panel.before { background: var(--bg); }
-.panel.before h3 { color: var(--muted); }
-.panel.before ul { list-style: none; display: grid; gap: 12px; }
-.panel.before li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 17px; }
-.panel.before li svg { width: 20px; height: 20px; color: #9a9aa6; margin-top: 3px; }
-.panel.after { background: var(--blue-dark); color: #fff; display: grid; align-content: start; gap: 14px; }
-.panel.after h3 { color: var(--blue-mid); margin-bottom: 0; }
-.panel.after .one { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 3vw, 34px); line-height: 1.1; }
-.panel.after p { color: #e6ebff; font-size: 18px; }
 
 /* board dashboard mockup */
 .arrow { color: var(--blue); display: grid; place-items: center; }
@@ -179,19 +172,11 @@ section.tint { background: var(--card); }
 .rescard .foot span { background: var(--green-soft); color: var(--green); font-weight: 600; border-radius: 999px; padding: 3px 10px; }
 .rescard .foot a { color: var(--blue); font-weight: 600; }
 
-/* both sides */
 .acc { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .acc div { background: var(--white, #fff); border: 1px solid rgba(0,0,0,.08); border-radius: 12px; padding: 16px 18px; }
 .acc b { display: block; font-family: var(--display); font-size: 40px; line-height: 1; }
 .acc span { display: block; margin-top: 8px; font-weight: 600; }
 .acc small { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
-.misses { margin-top: 32px; }
-.misses h3 { font-size: 18px; }
-.misses > p { color: var(--muted); margin-top: 6px; max-width: 40em; }
-.misses ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 14px; }
-.misses li { border-left: 3px solid var(--amber); padding: 4px 0 4px 12px; }
-.misses q { display: block; }
-.misses small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
 /* how it works: read, look up, choose */
 .pipe { background: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.04); border-radius: 24px; padding: 20px 22px 22px; }
 .pipe-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
@@ -245,12 +230,6 @@ section.tint { background: var(--card); }
   .arr { padding: 0; justify-self: center; transform: rotate(90deg); }
   .msg { font-size: 19px; }
 }
-.both { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
-.side { background: var(--bg); border-radius: 24px; padding: 26px; }
-.side h3 { font-family: var(--display); font-weight: 600; font-size: 26px; margin-bottom: 12px; }
-.side ul { list-style: none; display: grid; gap: 10px; }
-.side li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 16px; }
-.side li svg { width: 20px; height: 20px; color: var(--green); margin-top: 2px; }
 
 .closing { background: var(--blue-dark); color: #fff; border-radius: 28px; padding: 48px 28px; text-align: center; margin: 24px 0 56px; }
 .closing h2 { font-family: var(--display); font-weight: 600; font-size: clamp(30px, 4.4vw, 46px); line-height: 1.05; letter-spacing: -.02em; }
@@ -258,10 +237,11 @@ section.tint { background: var(--card); }
 .closing .btn { background: #fff; color: var(--blue-dark); }
 @media (hover: hover) and (pointer: fine) { .closing .btn:hover { background: #dce2ff; } }
 
-footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--muted); font-size: 13px; }
+footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--muted); font-size: 14px; text-align: center; }
 footer p { margin: 0 0 6px; }
 footer a { color: var(--blue); font-weight: 600; }
-footer .credit { color: var(--ink); font-size: 14px; }
+.tech a:hover, .tech-src a:hover, footer a:hover, .rescard .foot a:hover { color: var(--blue-dark); }
+footer .credit { color: var(--ink); font-size: 15px; }
 
 @media (max-width: 860px) {
   .wrap { padding: 0 16px; }
@@ -274,8 +254,7 @@ footer .credit { color: var(--ink); font-size: 14px; }
       section { padding: 44px 0; }
   .sec-h { margin-bottom: 20px; }
   .sec-h p { font-size: 16px; }
-  .compare, .both, .record { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .panel, .side { padding: 20px; border-radius: 20px; }
+  .asks, .record { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .route { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 8px; }
   .route .arrow { justify-content: start; }
   .route .arrow svg { transform: rotate(90deg); width: 22px; height: 22px; }
@@ -286,12 +265,11 @@ footer .credit { color: var(--ink); font-size: 14px; }
   /* white and off-white sections are too close to tell apart on a phone: deepen the grey, rule each boundary, edge the cards */
   :root { --bg: #E9E9E4; }
   section { padding: 34px 0; border-top: 1px solid #D4D4D9; }
-  .panel, .record .said, .route, .side { border: 1px solid #DCDCE0; }
+  .record .said, .route { border: 1px solid #DCDCE0; }
   .sec-h h2 { font-size: 27px; }
   .sec-h p { font-size: 15.5px; margin-top: 8px; }
-  .panel.before li:nth-child(n+3) { display: none; }
+  .asks li:nth-child(n+3) { display: none; }
   .route:nth-child(n+3) { display: none; }
-  .both-sec { display: none; }
   .closing { margin-bottom: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -310,8 +288,8 @@ footer .credit { color: var(--ink); font-size: 14px; }
 
   <div class="hero">
     <div>
-      <h1>Say it in your own words. <em>We'll find the form and fill it.</em></h1>
-      <p class="lede">No more hunting for the right place to be heard. Tell Us picks the form from what you write, whether that's the community board's own intake or a city form like a 311 service request, fills in what it can, asks for anything required it couldn't, and sends it where it needs to go.</p>
+      <h1>Say it in your own words. <em>Tell Us finds the form and fills it.</em></h1>
+      <p class="lede">No more hunting for the right place to be heard. Tell Us picks the form from what you write, whether that's the community board's own intake or a city form like a 311 service request, fills in what it can, and asks for anything required it couldn't determine from your message.</p>
     </div>
 
     <div class="demo" aria-label="Example: a parent's request for a crossing guard fills in an editable form with a map">
@@ -338,7 +316,7 @@ footer .credit { color: var(--ink); font-size: 14px; }
         <div class="fld"><label for="fEmail">Email</label><span class="tag opt" data-t>Optional</span>
           <input id="fEmail" type="email" placeholder="So the board can reply" /></div>
       </div>
-      <div class="ready reveal" id="ready"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><span><span id="readyMsg"><b>Ready to send to CB2 Manhattan and NYPD,</b> which assigns crossing guards.</span><small>Every answer stays editable. Try the dropdowns or drag the dot.</small></span></div>
+      <div class="ready reveal" id="ready"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><span><span id="readyMsg"><b>Ready to send to CB2 Manhattan and NYPD,</b> which assigns crossing guards.</span><small>Edit anything that doesn't look accurate.</small></span></div>
     </div>
   </div>
 </div>
@@ -347,24 +325,14 @@ footer .credit { color: var(--ink); font-size: 14px; }
   <div class="wrap">
     <div class="sec-h">
       <h2>Speaking up shouldn't take research.</h2>
-      <p>Today, a neighbor with a problem has to google their way to the right portal, form or 311 category before they can be heard.</p>
+      <p>Today, a neighbor with a problem has to work out where it goes before they can be heard. 311's search helps, but it often sends them to another agency's site or several menus deep, and relevant issues don't reach the community board.</p>
     </div>
-    <div class="compare">
-      <div class="panel before">
-        <h3>Today</h3>
-        <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Which community board covers this area?</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Which of the board's 12+ committees handles this?</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Is it even a community board issue, or is it 311, DSNY, NYPD?</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>OK, I know who this should go to, but which form or email do I send it to, and what information do they require?</li>
-        </ul>
-      </div>
-      <div class="panel after">
-        <h3>With Tell Us</h3>
-        <div class="one">Just say what's going on.</div>
-        <p>Tell Us decides who and where, extracts all of the info it can from your input, and asks for any required information you missed, in real time.</p>
-      </div>
-    </div>
+    <ul class="asks">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Which community board covers this area?</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Which of the board's 12+ committees handles this?</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Is it even a community board issue, or is it 311, DSNY, NYPD?</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>OK, I know who this should go to, but which form or email do I send it to, and what information do they require?</li>
+    </ul>
   </div>
 </section>
 
@@ -372,7 +340,8 @@ footer .credit { color: var(--ink); font-size: 14px; }
   <div class="wrap">
     <div class="sec-h">
       <h2>The work your board has already done, front and center.</h2>
-      <p>When a message touches something your board already decided, Tell Us shows the resident that decision as they write and attaches it to the submission for your committee.</p>
+      <p>When a message touches something your board already decided, Tell Us shows the resident that decision as they write and attaches it to the submission, which lands on the board's dashboard already sorted to a committee.</p>
+      <p class="dashlink"><a href="/dashboard/">Open the board view <span aria-hidden="true">→</span></a></p>
     </div>
     <div class="record">
       <div>
@@ -390,17 +359,7 @@ footer .credit { color: var(--ink); font-size: 14px; }
   </div>
 </section>
 
-<section id="how" class="tint">
-  <div class="wrap">
-    <div class="sec-h">
-      <h2>Hearing from residents shouldn't mean sorting through a bunch of emails.</h2>
-      <p>Every submission arrives on the board's dashboard, sorted to a committee, with what the board already decided at that address.</p>
-    </div>
-    <p class="dashlink"><a href="/dashboard/">Open the board view <span aria-hidden="true">→</span></a></p>
-  </div>
-</section>
-
-<section>
+<section class="tint">
   <div class="wrap">
     <div class="sec-h">
       <h2>Each message reaches the people with the power to act on it.</h2>
@@ -426,48 +385,13 @@ footer .credit { color: var(--ink); font-size: 14px; }
   </div>
 </section>
 
-<section class="tint" id="accuracy">
+<section id="accuracy">
   <div class="wrap">
     <div class="sec-h">
-      <h2>We tested it on real CB2 cases.</h2>
+      <h2>Tested on real CB2 cases.</h2>
       <p>We gave Tell Us more than 200 cases it had never seen: requests CB2 residents filed with 311, and concerns from the public session of Full Board meetings.</p>
     </div>
     <div class="acc" id="acc"></div>
-    <div class="misses">
-      <h3>When it gets one wrong</h3>
-      <p>Correcting a wrong guess is as simple as editing the form.</p>
-      <ul>
-        <li><q>Bar at 1 West 3rd blasting music again at 2am. Windows are closed and I can still feel the bass.</q><small>Tell Us sent it to the board, which reviews bar licenses. Noise happening right now is a job for 311.</small></li>
-        <li><q>The restaurant at 18 9th Ave has garbage piled up and I saw roaches by the kitchen door. Gross.</q><small>Tell Us picked 311's rat form. A restaurant kitchen is the Health Department's to inspect.</small></li>
-        <li><q>Concerns were repeated by many people about the safety of the building and the sufficiency of the fire egress…</q><small>Tell Us picked Land Use &amp; Housing. The minutes show Human Services took it up.</small></li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="both-sec">
-  <div class="wrap">
-    <div class="sec-h"><h2>Better for both sides.</h2></div>
-    <div class="both">
-      <div class="side">
-        <h3>For residents</h3>
-        <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>No hunting for the right email, committee or city form.</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Asked only for the details that make the message actionable.</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Sure it reached the people who can do something about it.</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Shown the board's past resolutions and minutes about the same address, so they know when it's already being worked on.</li>
-        </ul>
-      </div>
-      <div class="side">
-        <h3>For boards and their tech partners</h3>
-        <ul>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Intake arrives complete, on the board's own form, sorted to a committee.</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>311 issues and other districts' mail go where they belong instead of the board's inbox.</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Every submission is a structured record you can store, forward or analyze.</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Records are ready for a dashboard where the district manager and committee members can filter and share them.</li>
-        </ul>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -478,7 +402,7 @@ footer .credit { color: var(--ink); font-size: 14px; }
     </div>
     <div class="pipe">
       <div class="pipe-top">
-        <div class="pipe-tabs" id="pipeTabs"><button type="button" aria-pressed="true">Park</button><button type="button" aria-pressed="false">School</button><button type="button" aria-pressed="false">Crossing guard</button></div>
+        <div class="pipe-tabs" id="pipeTabs"><button type="button" aria-pressed="true">School</button><button type="button" aria-pressed="false">Park</button><button type="button" aria-pressed="false">Crossing guard</button></div>
         <button type="button" class="pipe-replay" id="pipeReplay">Replay ↻</button>
       </div>
       <div class="stage" id="stage" aria-live="polite"></div>
@@ -488,7 +412,7 @@ footer .credit { color: var(--ink); font-size: 14px; }
       <div><h3>2. Look up</h3><p>Tell Us checks each detail against public records: city maps for addresses and corners, state liquor licenses for bars and restaurants. It also searches CB2's past decisions for anything at that address or on the same topic.</p></div>
       <div><h3>3. Choose</h3><p><a href="https://typesafe.ai" target="_blank" rel="noopener">Jev</a>, a decision model from TypeSafe, picks the form and the committee. Then it uses what Tell Us found to fill in only the fields it's confident about. If it isn't sure, it leaves the field blank for the resident to fill in.</p></div>
     </div>
-    <p class="tech-src"><a href="https://github.com/jpaulgale/tellus" target="_blank" rel="noopener">The code is on GitHub.</a></p>
+    <p class="tech-src"><a class="source" href="https://github.com/jpaulgale/tellus" target="_blank" rel="noopener">Source code <svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a></p>
   </div>
 </section>
 
@@ -498,7 +422,7 @@ footer .credit { color: var(--ink); font-size: 14px; }
     <p>Write about something in CB2 Manhattan and watch the form fill itself in.</p>
     <a class="btn" href="/">Try Tell Us</a>
   </div>
-  <footer><p class="credit">Built at the <a href="https://statecapacityecosystem.com/" target="_blank" rel="noopener">State Capacity Hackathon</a> by <a href="https://paulgale.dev" target="_blank" rel="noopener">Paul Gale</a>, <a href="https://www.linkedin.com/in/lmszu/" target="_blank" rel="noopener">Luke Szumyckyj</a> and <a href="https://www.linkedin.com/in/sam-ginsberg" target="_blank" rel="noopener">Sam Ginsberg</a>. <a href="https://github.com/jpaulgale/tellus" target="_blank" rel="noopener">Source code is available on GitHub.</a></p><p>Tell Us is a prototype that uses public information about CB2 Manhattan. It is not an official NYC or CB2 service.</p></footer>
+  <footer><p>Tell Us is a prototype that uses public information about CB2 &amp; CB3 Manhattan. It is not an official service of New York City or either community board.</p><p class="credit">Built at the <a href="https://statecapacityecosystem.com/" target="_blank" rel="noopener">State Capacity Hackathon</a> by <a href="https://paulgale.dev" target="_blank" rel="noopener">Paul Gale</a>, <a href="https://www.linkedin.com/in/lmszu/" target="_blank" rel="noopener">Luke Szumyckyj</a> and <a href="https://www.linkedin.com/in/sam-ginsberg" target="_blank" rel="noopener">Sam Ginsberg</a>.</p></footer>
 </div>
 
 <script type="module">
@@ -610,19 +534,8 @@ fetch("/eval.json").then((r) => r.json()).then((e) => {
 });
 </script>
 <script type="module">
-// How it works: two messages as they went through /api/route on Nov 11, 2026 (CB2, Jev 1.14), replayed as a diagram.
+// How it works: three messages as they went through /api/route on Nov 11, 2026 (CB2, Jev 1.14), replayed as a diagram.
 const EX = [
-  {
-    msg: ["the metal barricades they drag around ", "washington square park", " ", "every night", " look terrible. there has to be a better way to close the park"],
-    look: [
-      { src: "NYC GeoSearch", rows: [["Washington Square Park, Manhattan", "Inside CB2", 1]] },
-      { src: "CB2's minutes", rows: [["May 21, 2026 · Parks & Waterfront", "Asks the Parks Department for alternatives to the barricades that close the park", 1]] },
-    ],
-    pick: [
-      ["Where it goes", [["CB2 Manhattan", 99], ["None of our forms", 1]]],
-      ["Committee", [["Parks & Waterfront", 100], ["SLA – 1", 0]]],
-    ],
-  },
   {
     msg: ["", "75 Morton", " needs its performing arts teacher back. my daughter auditioned for LaGuardia because of that program"],
     look: [
@@ -632,6 +545,17 @@ const EX = [
     pick: [
       ["Where it goes", [["CB2 Manhattan", 83], ["None of our forms", 16]]],
       ["Committee", [["Schools & Education", 100], ["SLA – 1", 0]]],
+    ],
+  },
+  {
+    msg: ["the metal barricades they drag around ", "washington square park", " ", "every night", " look terrible. there has to be a better way to close the park"],
+    look: [
+      { src: "NYC GeoSearch", rows: [["Washington Square Park, Manhattan", "Inside CB2", 1]] },
+      { src: "CB2's minutes", rows: [["May 21, 2026 · Parks & Waterfront", "Asks the Parks Department for alternatives to the barricades that close the park", 1]] },
+    ],
+    pick: [
+      ["Where it goes", [["CB2 Manhattan", 99], ["None of our forms", 1]]],
+      ["Committee", [["Parks & Waterfront", 100], ["SLA – 1", 0]]],
     ],
   },
   {

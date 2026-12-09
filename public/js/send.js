@@ -165,7 +165,6 @@ export function renderSendPanel(root, getState, destinations) {
       const sent = [];
       for (const d of picked) sent.push(await api("/api/send", { destination: d, payload, message: st.message, route: { id: st.res?.routeId, edited: [...st.touched], voice: !!st.voice } }));
       const r = sent[0];
-      const text = JSON.stringify(payload, null, 2);
       const keys = [...picked];
       const name = (k) => (k === cb.key ? cb.short : SHORT[k] ?? k);
       const mailto = (x, i) => `mailto:${x.email}?subject=${encodeURIComponent(`${payload.complaint_type} – ${payload.incident_address ?? cb.short}`)}&body=${encodeURIComponent(emailBody(st, payload, keys.filter((_, j) => j !== i).map(name)))}`;
@@ -176,8 +175,7 @@ export function renderSendPanel(root, getState, destinations) {
         h("div.handoff",
           sent.map((x, i) => x.email && h("a.chip", { href: mailto(x, i) }, `Email ${x.email}`)),
           sent.map((x) => x.phone && h("a.chip", { href: `tel:+1${x.phone.replace(/\D/g, "")}` }, `Call ${x.label}: ${x.phone}`)),
-          sent.map((x) => h("a.chip", { href: x.url, target: "_blank", rel: "noopener" }, `Open ${x.label} website ↗`)),
-          h("button.chip", { type: "button", onclick: async (e) => { await navigator.clipboard.writeText(text); e.target.textContent = "Copied"; } }, "Copy payload")));
+          sent.map((x) => h("a.chip", { href: x.url, target: "_blank", rel: "noopener" }, `Open ${x.label} website ↗`))));
       announce(`Saved for ${sent.length} ${sent.length > 1 ? "places" : "place"}`);
       btn.textContent = sendLabel();
     } catch (e) {
