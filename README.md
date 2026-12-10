@@ -45,6 +45,22 @@ scripts/stats.sh errors
 
 It uses `cf d1 query` (`cf auth login` first). The same events are in Workers Logs: `cf observability telemetry query`.
 
+### Sentry
+
+The same events, plus errors, traces and session replays, go to the Sentry project `evcc/tellus` ([dashboard](https://evcc.sentry.io/dashboard/11034516/)). The worker uses `@sentry/cloudflare` (`withSentry` in `worker/index.ts`). The browser loads the Sentry CDN bundle from `public/js/obs.js`, which `hit.js` starts on every page.
+
+- **Logs and metrics:** every `track()` event (view, route, record, send, error), plus browser events: `routed`, `form_changed` (the person overrode Jev's pick), `sent`, `voice_started`.
+- **Traces:** each `/api` call from the page continues into the worker's trace, with spans for D1, GeoSearch, Clairic and Jev.
+- **Replays:** 25% of visits, and every visit with an error. All text and inputs are masked.
+- **Privacy:** nothing a resident typed is sent. SDK v11 collects request bodies, query strings, D1 bind values and AI inputs by default, and `dataCollection` turns all of them off.
+
+```sh
+npx -y sentry@latest log list evcc/tellus      # or: trace list, issue list, replay list
+npx -y sentry@latest dashboard view evcc/11034516
+```
+
+Local `wrangler dev` reports as `environment: development` (`SENTRY_ENV` in `.dev.vars`).
+
 ## Stack
 
 Cloudflare Workers + D1 (`worker/`), plain HTML/JS (`public/`), Mapbox for maps, Python scripts for the data pipeline (`scripts/`).

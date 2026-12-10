@@ -2,6 +2,7 @@
 // emergency?, which form?, and every field of every form (the jev-form-router pattern).
 // Code finds every candidate value (regex spans, NYC GeoSearch, NYS liquor licenses); Jev only picks.
 
+import * as Sentry from "@sentry/cloudflare";
 import catalog from "./catalog.json";
 import boards from "./boards.json";
 import precincts from "./precincts.json";
@@ -19,6 +20,9 @@ interface Env {
   GEMINI_API_KEY?: string;
   MAPBOX_TOKEN?: string;
   SEND_WEBHOOK_URL?: string;
+  SENTRY_DSN?: string;
+  SENTRY_ENV?: string;
+  CF_VERSION_METADATA?: WorkerVersionMetadata;
 }
 
 type FieldSpec = {
@@ -54,6 +58,12 @@ type Track = (e: Event) => void;
 function tracker(env: Env, ctx: ExecutionContext, session: string | null): Track {
   return (e) => {
     console.log({ event: e.kind, route_id: e.route_id, form: e.form, ms: e.ms, ...e.data });
+    // The same event to Sentry: a structured log (searchable by every attribute) and metrics for its dashboards.
+    const attrs = flat({ session, route_id: e.route_id, form: e.form, ms: e.ms, ...e.data });
+    if (e.kind === "error") Sentry.logger.error(`error ${String(e.data?.path ?? "")}`, attrs);
+    else Sentry.logger.info(e.kind, attrs);
+    Sentry.metrics.count(`tellus.${e.kind}`, 1, { attributes: flat({ form: e.form, path: e.data?.path, destination: e.data?.destination }) });
+    if (e.ms != null) Sentry.metrics.distribution(`tellus.${e.kind}.ms`, e.ms, { unit: "millisecond", attributes: flat({ form: e.form }) });
     ctx.waitUntil(
       env.DB.prepare("INSERT INTO events (kind, session, route_id, form, ms, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
         .bind(e.kind, session, e.route_id ?? null, e.form ?? null, e.ms ?? null, e.data ? JSON.stringify(e.data) : null)
@@ -61,6 +71,16 @@ function tracker(env: Env, ctx: ExecutionContext, session: string | null): Track
         .catch((err) => console.warn({ event: "track", error: (err as Error).message })),
     );
   };
+}
+
+/** Log/metric attributes are scalars: nested values become JSON, missing ones are dropped. */
+function flat(o: Record<string, unknown>): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (v == null) continue;
+    out[k] = typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? v : JSON.stringify(v);
+  }
+  return out;
 }
 
 /**
@@ -619,7 +639,7 @@ async function route(request: Request, env: Env, track: Track, b: BoardConfig): 
   const today = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", dateStyle: "full" });
   const reading = extract(env.AI, message, new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
   const searching = searchMinutes(env.DB, b, message, 8, before);
-  const locations = await findLocations(env.DB, b, message, reading.then((c) => c.found));
+  const locations = await Sentry.startSpan({ name: "find locations", op: "tellus.lookup" }, () => findLocations(env.DB, b, message, reading.then((c) => c.found)));
   const [clairic, searched] = await Promise.all([reading, searching]);
   const lookupMs = Date.now() - t0;
   const placeList = await placesFor(env.DB, b, locations.map((l) => l.geo), before);
@@ -633,13 +653,16 @@ async function route(request: Request, env: Env, track: Track, b: BoardConfig): 
   let jev;
   const t1 = Date.now();
   try {
-    jev = await callJev(env, { model: env.TYPESAFE_MODEL || "jev-latest", state: { message, today, ...(boardRecord.length ? { board_record: boardRecord } : {}) }, questions });
+    jev = await Sentry.startSpan({ name: "jev route", op: "ai.run", attributes: { questions: Object.keys(questions).length } },
+      () => callJev(env, { model: env.TYPESAFE_MODEL || "jev-latest", state: { message, today, ...(boardRecord.length ? { board_record: boardRecord } : {}) }, questions }));
   } catch (e) {
+    Sentry.captureException(e, { tags: { path: "/api/route", stage: "jev" } });
     track({ kind: "error", ms: Date.now() - t0, data: { path: "/api/route", error: (e as Error).message } });
     return json({ error: (e as Error).message }, 502);
   }
   const jevMs = Date.now() - t1;
   const out = decode(b, jev.answers, cands, places, found);
+  Sentry.setTag("form", out.forms[0]?.key);
   const locOptions = out.general.find((f) => f.id === "location")?.options ?? [];
   await withText(env.DB, [...out.related, ...locOptions.flatMap((o: any) => [...(o.resolutions ?? []), ...(o.related ?? [])])]);
   const latencyMs = Date.now() - t0;
@@ -677,6 +700,7 @@ async function record(request: Request, env: Env, track: Track, b: BoardConfig):
     try {
       answers = (await callJev(env, { model: env.TYPESAFE_MODEL || "jev-latest", state: { message }, questions })).answers;
     } catch (e) {
+      Sentry.captureException(e, { tags: { path: "/api/record", stage: "jev" } });
       track({ kind: "error", data: { path: "/api/record", error: (e as Error).message } });
     }
   }
@@ -730,6 +754,7 @@ async function voiceToken(env: Env, track: Track): Promise<Response> {
   });
   const data = (await r.json()) as { name?: string; error?: { message: string } };
   if (!data.name) {
+    Sentry.captureMessage(`voice token: ${data.error?.message ?? "mint failed"}`, "error");
     track({ kind: "error", data: { path: "/api/token", error: data.error?.message ?? "token mint failed" } });
     return json({ error: data.error?.message ?? "token mint failed" }, 502);
   }
@@ -853,11 +878,14 @@ function withBoardPage(res: Response, board: BoardConfig, config: ReturnType<typ
   return new Response(out.body, { status: out.status, headers });
 }
 
-export default {
+const handler = {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
-    const track = tracker(env, ctx, request.headers.get("x-session")?.slice(0, 40) ?? null);
+    const session = request.headers.get("x-session")?.slice(0, 40) ?? null;
+    const track = tracker(env, ctx, session);
     const board = boardOf(request, url);
+    // A random per-tab id (public/js/hit.js), never a person: it joins a visit's errors, traces and replay.
+    Sentry.setTags({ board: board.id, ...(session ? { session } : {}) });
     try {
       if (url.pathname === "/api/hit" && request.method === "POST") return await hit(request, track);
       if (url.pathname === "/api/route" && request.method === "POST") return await route(request, env, track, board);
@@ -874,6 +902,7 @@ export default {
       if (url.pathname === "/api/send" && request.method === "POST") return await send(request, env, track, board);
       if (url.pathname === "/api/config") return json(pageConfig(env, board));
     } catch (e) {
+      Sentry.captureException(e, { tags: { path: url.pathname } });
       track({ kind: "error", data: { path: url.pathname, error: (e as Error).message } });
       return json({ error: (e as Error).message }, 500);
     }
@@ -883,3 +912,24 @@ export default {
     return env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
+
+// Errors, traces (every request, plus its fetches to Jev, GeoSearch and Gemini), logs and metrics to Sentry.
+// No-op without SENTRY_DSN. Nothing a resident typed goes to Sentry: SDK v11 collects request/response bodies,
+// query strings, D1 bind values and AI inputs by default, and all of those carry the message, so dataCollection turns them off.
+export default Sentry.withSentry(
+  (env: Env) => ({
+    dsn: env.SENTRY_DSN,
+    environment: env.SENTRY_ENV ?? "production",
+    release: env.CF_VERSION_METADATA?.id,
+    tracesSampleRate: 1.0,
+    dataCollection: {
+      userInfo: false, cookies: false, httpBodies: [], genAI: { inputs: false, outputs: false },
+      databaseQueryData: false, stackFrameVariables: false,
+      httpHeaders: { request: { allow: ["user-agent", "x-board", "content-type"] }, response: { allow: ["content-type"] } },
+      urlQueryParams: { allow: ["board", "lat", "lng", "bbl"] }, // ?message= and ?text= carry what people typed
+    },
+    // Static assets and page views are noise next to the API's traces.
+    ignoreSpans: [/^GET \/(fonts|js|dashboard|worklets)\//, /\.(css|svg|png|json|mp4)$/],
+  }),
+  handler,
+);

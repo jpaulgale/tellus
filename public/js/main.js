@@ -7,6 +7,7 @@ import { renderField, jevValue, isEmpty } from "./fields.js";
 import { setMapboxToken, setHome, pickPlace } from "./location.js";
 import { renderSendPanel, defaultDestinations, missingRequired } from "./send.js";
 import { toggleMic } from "./voice.js";
+import { note, report } from "./obs.js";
 import { wireTopics, rotatePlaceholder } from "./suggest.js";
 
 const DEBOUNCE_MS = 350;
@@ -46,8 +47,9 @@ async function route(text) {
     if (seq <= appliedSeq) return; // a newer response already landed
     appliedSeq = seq;
     apply(res, m);
+    note("routed", { form: res.forms?.[0]?.key, p: res.forms?.[0]?.probability, emergency: !!res.emergency, chars: m.length });
   } catch (e) {
-    if (seq === sentSeq && e.name !== "AbortError") { state.error = e.message; lastSent = ""; }
+    if (seq === sentSeq && e.name !== "AbortError") { state.error = e.message; lastSent = ""; report(e, { stage: "route" }); }
   } finally {
     if (seq === sentSeq) { state.loading = false; renderStatus(); }
   }
@@ -166,7 +168,7 @@ function routeLine() {
   const list = open ? h("div.ranklist", { role: "listbox", "aria-label": "Forms" }, state.res.forms.map((f) =>
     rankRow({ title: f.name, sub: `${f.agency}${f.key === "cb2" || f.agency === "MTA" ? "" : ` · 311 “${f.complaint_type}”`}`, on: f.key === form.key,
       tag: f.key === top.key ? "Suggested" : null,
-      onPick: () => { state.formKey = f.key === top.key ? null : f.key; state.open.form = false; state.destination = null; render(new Set()); announce(`Switched to ${f.name}`); } }))) : null;
+      onPick: () => { note("form_changed", { from: top.key, to: f.key }); state.formKey = f.key === top.key ? null : f.key; state.open.form = false; state.destination = null; render(new Set()); announce(`Switched to ${f.name}`); } }))) : null;
   return h("div.routebox",
     h("p.routeline", "Will be routed to ", h("b", form.key === "cb2" && board ? board.name : form.name),
       form.key === "cb2" ? "" : ` · ${form.key === "crossing_guard" ? `${board?.short ?? home().short} + ` : board ? `${board.short} + ` : ""}${form.agency}`,

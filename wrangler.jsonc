@@ -5,10 +5,12 @@
   "routes": [{ "pattern": "tellus.paulgale.dev", "custom_domain": true }],
   "workers_dev": true,
   "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_als"], // @sentry/cloudflare keeps per-request scope in AsyncLocalStorage
+  "version_metadata": { "binding": "CF_VERSION_METADATA" }, // the deployed version id is the Sentry release
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/", "/index.html", "/api/*", "/*.mp4"] },
   "observability": { "enabled": true },
   "ai": { "binding": "AI", "remote": true }, // Clairic (Workers AI) finds the place, business and time in the message
-  "vars": { "TYPESAFE_MODEL": "jev-latest" },
+  "vars": { "TYPESAFE_MODEL": "jev-latest", "SENTRY_DSN": "https://8aea085627b9eee4e5b6aa046f05c13c@o4512042540204032.ingest.us.sentry.io/4512579343941632" }, // the DSN is public by design: Sentry project evcc/tellus
   "d1_databases": [{ "binding": "DB", "database_name": "cbform", "database_id": "29534f2c-a6f3-4213-974c-a08c44e3b12d", "migrations_dir": "migrations" }]
-  // Secrets (locally in .dev.vars): TYPESAFE_API_KEY, GEMINI_API_KEY, MAPBOX_TOKEN, optional SEND_WEBHOOK_URL
+  // Secrets (locally in .dev.vars): TYPESAFE_API_KEY, GEMINI_API_KEY, MAPBOX_TOKEN, optional SEND_WEBHOOK_URL; SENTRY_ENV=development locally
 }

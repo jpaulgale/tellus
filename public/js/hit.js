@@ -1,5 +1,8 @@
 // Counts a page view (/api/hit) and gives the tab a random session id, sent with every API call
 // so the events table can follow one visit from view to route to send. No cookies, nothing typed.
+// Also starts Sentry (obs.js), tagged with the same session id.
+
+import { init } from "./obs.js";
 
 export const session = (() => {
   try {
@@ -10,6 +13,8 @@ export const session = (() => {
     return crypto.randomUUID();
   }
 })();
+
+init(session);
 
 fetch("/api/hit", {
   method: "POST", keepalive: true,

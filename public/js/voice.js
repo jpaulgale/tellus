@@ -4,6 +4,7 @@
 // it sends is ignored.
 
 import { api } from "./util.js";
+import { note, report } from "./obs.js";
 
 const MODEL = "models/gemini-3.1-flash-live-preview";
 const WS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=";
@@ -44,7 +45,9 @@ export async function toggleMic({ onText, onTool, onState, onLevel, fields = [] 
     ctx.createMediaStreamSource(stream).connect(node);
     on = true;
     onState("listening");
+    note("voice_started");
   } catch (e) {
+    report(e, { stage: "voice" });
     stop(() => {});
     onState("error", e.message || String(e));
   }

@@ -2,6 +2,7 @@
 // required-field check, and the send / hand-off panel.
 
 import { h, api, announce } from "./util.js";
+import { note, report } from "./obs.js";
 import { isEmpty, invalidReason } from "./fields.js";
 
 const GENERAL_SR = { when: "when_observed", name: "resident_name", email: "resident_email", phone: "resident_phone" };
@@ -176,9 +177,11 @@ export function renderSendPanel(root, getState, destinations) {
           sent.map((x, i) => x.email && h("a.chip", { href: mailto(x, i) }, `Email ${x.email}`)),
           sent.map((x) => x.phone && h("a.chip", { href: `tel:+1${x.phone.replace(/\D/g, "")}` }, `Call ${x.label}: ${x.phone}`)),
           sent.map((x) => h("a.chip", { href: x.url, target: "_blank", rel: "noopener" }, `Open ${x.label} website ↗`))));
+      note("sent", { destinations: keys.join(","), form: payload.form, edited: st.touched.size, voice: !!st.voice });
       announce(`Saved for ${sent.length} ${sent.length > 1 ? "places" : "place"}`);
       btn.textContent = sendLabel();
     } catch (e) {
+      report(e, { stage: "send" });
       result.replaceChildren(h("div.nyc-inlinemessage.nyc-inlinemessage--error", h("span.nyc-inlinemessage__icon", "!"), h("span.nyc-inlinemessage__text", e.message)));
       btn.textContent = sendLabel();
     } finally {
