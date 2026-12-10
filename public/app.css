@@ -42,6 +42,7 @@
 .demotext { margin: 0; text-align: center; }
 .boardswitch::before { content: "·"; margin: 0 6px; color: var(--gray-40); }
 .credit-line { margin: 0; }
+.disclaimer { margin: 10px auto 0; max-width: 34rem; color: var(--muted); font-size: 14px; text-wrap: balance; }
 /* The tiny district map: lower Manhattan, the board the page runs as filled in. Fixed size, so nothing moves. */
 .cdmap { flex: none; display: block; width: auto; height: 96px; aspect-ratio: 90.4 / 100; }
 .cd { fill: var(--gray-90); stroke: var(--white); stroke-width: .8; stroke-linejoin: round; }
